@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALMACÉN Y CONTEOS - Sistema Logístico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .industrial-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-badge {
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 99px;
+            text-transform: uppercase;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .animate-pop {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="w-20 bg-slate-900 flex flex-col items-center py-8 text-white shrink-0">
+        <div class="mb-12 bg-blue-600 p-3 rounded-2xl rotate-3 shadow-lg shadow-blue-500/30">
+            <i class="fas fa-truck-loading text-2xl"></i>
+        </div>
+        <nav class="flex flex-col gap-8">
+            <button onclick="showView('dashboard')" class="p-4 rounded-2xl hover:bg-slate-800 transition-all text-blue-400 bg-slate-800">
+                <i class="fas fa-th-large text-xl"></i>
+            </button>
+            <button class="p-4 rounded-2xl text-slate-600 cursor-not-allowed">
+                <i class="fas fa-boxes text-xl"></i>
+            </button>
+            <button class="p-4 rounded-2xl text-slate-600 cursor-not-allowed">
+                <i class="fas fa-users text-xl"></i>
+            </button>
+        </nav>
+        <div class="mt-auto">
+            <i class="fas fa-cog text-slate-700"></i>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="flex-1 p-10 overflow-auto animate-pop">
+            <header class="mb-12">
+                <h1 class="text-5xl font-black text-slate-800 italic uppercase tracking-tighter">Control Logístico</h1>
+                <div class="flex items-center gap-2 mt-2">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                    <span class="text-[10px] font-black uppercase text-slate-400 tracking-widest">Base Operativa: Córdoba Central</span>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="orders-container">
+                <!-- Orders will be injected here -->
+            </div>
+        </section>
+
+        <!-- VIEW: LOGISTIC MANAGEMENT -->
+        <section id="view-management" class="flex-1 p-10 overflow-auto hidden animate-pop">
+            <button onclick="showView('dashboard')" class="mb-6 flex items-center gap-2 text-slate-400 font-bold hover:text-slate-900 transition-colors uppercase text-[10px] tracking-widest">
+                <i class="fas fa-arrow-left"></i> Volver al Tablero
+            </button>
+            
+            <div id="management-header" class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <!-- Header content dynamic -->
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Table Section -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
+                                <tr>
+                                    <th class="p-5">Material</th>
+                                    <th class="p-5 text-center">Cantidad</th>
+                                    <th class="p-5">Origen Logístico</th>
+                                    <th class="p-5 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="management-tbody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Intelligence Section -->
+                <div class="space-y-6">
+                    <div class="bg-slate-800 p-8 rounded-3xl text-white shadow-2xl">
+                        <h3 class="text-sm font-black uppercase mb-4 text-blue-400 flex items-center gap-2 tracking-tighter">
+                            <i class="fas fa-exchange-alt"></i> Inteligencia de Transferencia
+                        </h3>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase mb-4">¿Usar material de otra obra?</p>
+                        
+                        <select id="compare-select" onchange="runComparison()" class="w-full bg-slate-700 border-none rounded-xl p-4 font-bold text-sm mb-6 outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Seleccionar evento origen...</option>
+                        </select>
+
+                        <div id="comparison-results" class="space-y-3">
+                            <!-- Comparison data -->
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 border border-blue-200 p-6 rounded-3xl">
+                        <h4 class="font-black text-blue-800 text-[10px] uppercase mb-2">Resumen de Operación</h4>
+                        <p class="text-xs text-blue-600 leading-relaxed italic">
+                            Los materiales marcados como <b>Ampliación</b> generarán una orden de carga automática en el almacén de Córdoba al guardar.
+                        </p>
+                    </div>
+                    
+                    <button onclick="saveAll()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-5 rounded-2xl font-black uppercase tracking-widest shadow-xl transition-all active:scale-95">
+                        <i class="fas fa-save mr-2"></i> Guardar y Notificar
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: ADD MATERIAL -->
+    <div id="modal-extra" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100">
+            <div class="p-8 border-b bg-slate-50 flex justify-between items-center">
+                <h3 class="text-2xl font-black italic tracking-tighter">Buscador Stock</h3>
+                <button onclick="closeModal()"><i class="fas fa-times text-slate-400 hover:text-slate-900"></i></button>
+            </div>
+            <div class="p-6">
+                <div class="relative mb-6">
+                    <i class="fas fa-search absolute left-4 top-4 text-slate-400"></i>
+                    <input type="text" id="stock-search" oninput="filterStock()" placeholder="Buscar en Córdoba..." class="w-full pl-12 pr-4 py-3.5 border-2 border-slate-100 rounded-2xl font-bold focus:border-blue-500 outline-none transition-all">
+                </div>
+                <div class="max-h-60 overflow-y-auto custom-scrollbar pr-2" id="stock-list">
+                    <!-- Stock items -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const stockCentral = [
+            { id: 's1', concepto: 'BASE REG.0.80', total: 4087 },
+            { id: 's2', concepto: 'TARIMAS 2.07 (NUEVAS)', total: 536 },
+            { id: 's3', concepto: 'VIGA EV 2.07', total: 1200 },
+            { id: 's4', concepto: 'COLLARINES SUELTOS', total: 513 },
+            { id: 's5', concepto: 'CONEJITOS', total: 1400 },
+            { id: 's6', concepto: 'CONTRAPESOS 1t.', total: 12 }
+        ];
+
+        let orders = [
+            {
+                id: 'ord-almeria',
+                eventName: 'SOLAZO FEST 2026',
+                location: 'Recinto Ferial',
+                province: 'Almería',
+                status: 'en_evento',
+                items: [
+                    { id: 'i1', concepto: 'BASE REG.0.80', qty: 440, origin: 'Almacén', isExtra: false },
+                    { id: 'i2', concepto: 'TARIMAS 2.07 (NUEVAS)', qty: 536, origin: 'Almacén', isExtra: false },
+                    { id: 'i3', concepto: 'VIGA EV 2.07', qty: 284, origin: 'Almacén', isExtra: false }
+                ]
+            },
+            {
+                id: 'ord-malaga',
+                eventName: 'WEEKEND BEACH 2026',
+                location: 'Torre del Mar',
+                province: 'Málaga',
+                status: 'pendiente',
+                items: [
+                    { id: 'm1', concepto: 'BASE REG.0.80', qty: 500, origin: 'Almacén', isExtra: false },
+                    { id: 'm2', concepto: 'TARIMAS 2.07 (NUEVAS)', qty: 400, origin: 'Almacén', isExtra: false },
+                    { id: 'm3', concepto: 'VIGA EV 2.07', qty: 300, origin: 'Almacén', isExtra: false }
+                ]
+            }
+        ];
+
+        let currentOrderId = null;
+
+        // --- NAVIGATION ---
+        function showView(viewId) {
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-management').classList.add('hidden');
+            document.getElementById('view-' + viewId).classList.remove('hidden');
+            
+            if (viewId === 'dashboard') renderDashboard();
+        }
+
+        // --- DASHBOARD ---
+        function renderDashboard() {
+            const container = document.getElementById('orders-container');
+            container.innerHTML = '';
+            
+            orders.forEach(order => {
+                const div = document.createElement('div');
+                div.className = 'bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-sm hover:shadow-2xl transition-all group relative';
+                div.innerHTML = `
+                    <div class="absolute top-6 right-8">
+                        <span class="status-badge ${order.status === 'en_evento' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">
+                            ${order.status === 'en_evento' ? 'Fuera' : 'Preparando'}
+                        </span>
+                    </div>
+                    <h3 class="text-3xl font-black uppercase tracking-tighter mb-1 group-hover:text-blue-600 transition-colors italic">${order.eventName}</h3>
+                    <div class="flex items-center gap-1 text-slate-400 text-[10px] font-black uppercase tracking-widest mb-10">
+                        <i class="fas fa-map-marker-alt text-red-500"></i> ${order.location}, ${order.province}
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="manageOrder('${order.id}')" class="flex-1 bg-slate-900 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 shadow-lg active:scale-95 transition-all">
+                            <i class="fas fa-truck mr-2"></i> Gestionar
+                        </button>
+                        <button onclick="openExtra('${order.id}')" class="w-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // "Add New" placeholder
+            const addDiv = document.createElement('div');
+            addDiv.className = 'border-4 border-dashed border-slate-200 rounded-[2.5rem] flex flex-col items-center justify-center p-10 text-slate-300 hover:border-blue-400 hover:text-blue-400 cursor-pointer transition-all hover:bg-white group';
+            addDiv.innerHTML = `
+                <i class="fas fa-plus text-4xl mb-3 group-hover:scale-110 transition-transform"></i>
+                <span class="font-black uppercase text-[10px] tracking-widest">Nuevo Evento</span>
+            `;
+            container.appendChild(addDiv);
+        }
+
+        // --- MANAGEMENT ---
+        function manageOrder(id) {
+            currentOrderId = id;
+            const order = orders.find(o => o.id === id);
+            
+            // Header
+            document.getElementById('management-header').innerHTML = `
+                <div>
+                    <h2 class="text-4xl font-black text-slate-800 uppercase tracking-tighter italic">${order.eventName}</h2>
+                    <p class="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">
+                        <i class="fas fa-map-pin text-red-500"></i> Provincia: ${order.province}
+                    </p>
+                </div>
+                <button onclick="openExtra('${id}')" class="bg-blue-600 text-white px-6 py-3 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-blue-700 shadow-xl shadow-blue-200 transition-all active:scale-95">
+                    <i class="fas fa-plus-circle mr-2"></i> Añadir Ampliación
+                </button>
+            `;
+
+            // Reset comparison
+            document.getElementById('compare-select').innerHTML = '<option value="">Seleccionar evento origen...</option>';
+            orders.filter(o => o.id !== id).forEach(o => {
+                document.getElementById('compare-select').innerHTML += `<option value="${o.id}">${o.eventName} (${o.province})</option>`;
+            });
+            document.getElementById('comparison-results').innerHTML = '';
+
+            renderItemsTable();
+            showView('management');
+        }
+
+        function renderItemsTable() {
+            const order = orders.find(o => o.id === currentOrderId);
+            const tbody = document.getElementById('management-tbody');
+            tbody.innerHTML = '';
+
+            order.items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = `border-b hover:bg-slate-50 transition-colors ${item.isExtra ? 'bg-amber-50/50' : ''}`;
+                tr.innerHTML = `
+                    <td class="p-5">
+                        <div class="flex flex-col">
+                            <span class="font-black text-slate-800 text-sm uppercase">${item.concepto}</span>
+                            ${item.isExtra ? '<span class="text-[8px] text-amber-600 font-black uppercase tracking-tighter">Ampliación de obra</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="p-5 text-center">
+                        <input type="number" value="${item.qty}" onchange="updateQty('${item.id}', this.value)" class="w-16 p-2 border-2 border-slate-100 rounded-xl text-center font-black outline-none focus:border-blue-500">
+                    </td>
+                    <td class="p-5">
+                        <select onchange="updateOrigin('${item.id}', this.value)" class="text-[10px] font-black uppercase p-2 border-none bg-slate-100 rounded-lg outline-none">
+                            <option value="Almacén" ${item.origin === 'Almacén' ? 'selected' : ''}>🏢 Almacén Córdoba</option>
+                            <option value="Fabricante" ${item.origin === 'Fabricante' ? 'selected' : ''}>🏭 Directo Fabricante</option>
+                            <option value="Transferencia" ${item.origin === 'Transferencia' ? 'selected' : ''}>🔄 Transferencia Obra</option>
+                        </select>
+                    </td>
+                    <td class="p-5 text-right">
+                        ${item.isExtra ? `<button onclick="removeItem('${item.id}')" class="text-red-300 hover:text-red-600 transition-colors"><i class="fas fa-times-circle text-lg"></i></button>` : '<i class="fas fa-check-circle text-emerald-400"></i>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateQty(itemId, val) {
+            const order = orders.find(o => o.id === currentOrderId);
+            const item = order.items.find(i => i.id === itemId);
+            if (item) item.qty = parseInt(val);
+        }
+
+        function updateOrigin(itemId, val) {
+            const order = orders.find(o => o.id === currentOrderId);
+            const item = order.items.find(i => i.id === itemId);
+            if (item) item.origin = val;
+        }
+
+        function removeItem(itemId) {
+            const order = orders.find(o => o.id === currentOrderId);
+            order.items = order.items.filter(i => i.id !== itemId);
+            renderItemsTable();
+        }
+
+        // --- COMPARISON LOGIC ---
+        function runComparison() {
+            const targetOrder = orders.find(o => o.id === currentOrderId);
+            const sourceId = document.getElementById('compare-select').value;
+            const sourceOrder = orders.find(o => o.id === sourceId);
+            const resultsDiv = document.getElementById('comparison-results');
+            
+            if (!sourceOrder) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+
+            resultsDiv.innerHTML = `<div class="bg-blue-900/50 p-4 rounded-xl border border-blue-700 mb-4 animate-pop">
+                <p class="text-[10px] font-black uppercase text-blue-300 mb-2">Análisis de Transferencia:</p>
+                <div class="space-y-2">
+                    ${targetOrder.items.map(tItem => {
+                        const sQty = sourceOrder.items.find(si => si.concepto === tItem.concepto)?.qty || 0;
+                        const diff = sQty - tItem.qty;
+                        return `
+                            <div class="flex justify-between items-center text-[11px]">
+                                <span class="text-slate-200">${tItem.concepto}</span>
+                                <span class="font-black ${diff >= 0 ? 'text-emerald-400' : 'text-red-400'}">
+                                    ${diff >= 0 ? 'Sobran ' + diff : 'Faltan ' + Math.abs(diff)}
+                                </span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>`;
+        }
+
+        // --- STOCK MODAL ---
+        function openExtra(id) {
+            currentOrderId = id;
+            document.getElementById('modal-extra').classList.remove('hidden');
+            filterStock();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-extra').classList.add('hidden');
+        }
+
+        function filterStock() {
+            const term = document.getElementById('stock-search').value.toLowerCase();
+            const list = document.getElementById('stock-list');
+            list.innerHTML = '';
+
+            stockCentral.filter(s => s.concepto.toLowerCase().includes(term)).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-4 flex justify-between items-center hover:bg-blue-50 border-b border-slate-50 transition-colors group';
+                btn.onclick = () => addExtraToOrder(item);
+                btn.innerHTML = `
+                    <div class="text-left">
+                        <p class="font-black text-slate-700 text-sm italic uppercase">${item.concepto}</p>
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">DISP. CENTRAL: ${item.total}</p>
+                    </div>
+                    <i class="fas fa-plus-circle text-blue-500 group-hover:scale-125 transition-transform"></i>
+                `;
+                list.appendChild(btn);
+            });
+        }
+
+        function addExtraToOrder(stockItem) {
+            const order = orders.find(o => o.id === currentOrderId);
+            order.items.push({
+                id: 'ex-' + Date.now(),
+                concepto: stockItem.concepto,
+                qty: 1,
+                origin: 'Almacén',
+                isExtra: true
+            });
+            closeModal();
+            renderItemsTable();
+        }
+
+        function saveAll() {
+            alert("SISTEMA: Datos sincronizados. Se han generado órdenes de carga en Córdoba para las ampliaciones detectadas.");
+            showView('dashboard');
+        }
+
+        // Init
+        renderDashboard();
+    </script>
+</body>
+</html>
